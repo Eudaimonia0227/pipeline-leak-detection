@@ -12,7 +12,7 @@
 
 ```mermaid
 flowchart TD
-    A["原始压力/流量数据"] --> B["EMD 降噪与信号平滑"]
+    A["原始压力/流量数据"] --> B["EMD 降噪与信号平滑"]降噪代码已删去
     B --> C["标准化 · 特征构造 · 滑动窗口划分"]
     C --> D["MFCANN 智能检测模型"]
     C --> E["压力 STA/LTA 机理模型"]
@@ -35,11 +35,7 @@ flowchart TD
 .
 ├── config_files/                # 数据集与训练参数配置
 │   ├── default_config.py        # 默认配置基类
-│   ├── SMALL_Config.py          # small 数据集配置
-│   ├── SEADATA_Config.py        # seadata 数据集配置
-│   ├── BN_Config.py             # 滨南数据集配置
-│   ├── BNPRO_Config.py          # 滨南增强数据集配置
-│   └── ZLZ_Config.py            # ZLZ 数据集配置
+│  
 ├── dataloader/                  # 数据加载、预处理与增强
 │   ├── common.py                # 通用 CSV/NPZ 加载与窗口划分
 │   └── augmentations.py         # 自监督数据增强（弱增强/强增强）
@@ -175,9 +171,9 @@ streamlit run realtime_visualization_app.py
 
 ## 核心模块说明
 
-### MFCANN 智能检测模型
+### MAFE智能检测模型
 
-MFCANN（Multi-scale Feature Convolutional Attention Neural Network）是本项目提出的深度时序分类网络，结构如下：
+MAFE是本项目根据MFCANN（Multi-scale Feature Convolutional Attention Neural Network）改进的深度时序分类网络，结构如下：
 
 ```mermaid
 flowchart LR
@@ -208,13 +204,7 @@ flowchart LR
 
 模型对窗口化的多变量时序做二分类，输出 `P(normal)` 和 `P(leak)`，其中 `P(leak)` 作为智能模型证据参与后续融合。
 
-**支持的训练模式：**
 
-| 参数 | 模式 | 说明 |
-|------|------|------|
-| `--mode tl` | 监督训练 | 直接使用标签进行交叉熵分类训练 |
-| `--mode sl` | 自监督学习 | 使用对比损失学习表征，不进行分类 |
-| `--mode ft` | 微调 | 加载自监督预训练权重后进行有监督微调 |
 
 ### 压力 STA/LTA 机理模型
 
@@ -266,31 +256,6 @@ flowchart LR
 | `pred_fused` | 最终融合判决 (0/1) |
 
 可选参数 `--alpha_mech`、`--alpha_smart`、`--alpha_flow` 用于调节各证据源的权重指数。
-
-### 自监督对比学习增强
-
-训练数据经过弱增强（缩放扰动）和强增强（时间片段置换+抖动）生成两种视图，通过 InfoNCE 风格的对比损失拉近同一原始样本的两种增强表示、拉远不同样本，提升特征鲁棒性。
-
-## 数据集配置
-
-通过 `--dataset` 参数选择预定义的数据集配置，当前支持：
-
-| 数据集名 | 配置文件 | 说明 |
-|----------|----------|------|
-| `small` | `SMALL_Config.py` | EMD 降噪后的小样本数据集 |
-| `seadata` | `SEADATA_Config.py` | 海洋传感器数据集 |
-| `binnan` | `BN_Config.py` | 滨南数据集 |
-| `binnanpro` | `BNPRO_Config.py` | 滨南增强数据集 |
-| `zlz` | `ZLZ_Config.py` | ZLZ 数据集 |
-
-如需自定义数据集，可在 `config_files/` 下新建配置类并注册到 `__init__.py`。
-
-## 复现注意事项
-
-1. 所有命令默认在项目根目录下执行。
-2. 使用 `small` 数据集前，请确认 `config_files/SMALL_Config.py` 中的数据路径与本地实际路径一致。
-3. `results/` 和 `pic/` 中的历史结果按时间戳命名，重新运行实验不会覆盖旧结果。
-4. 推荐的代码阅读顺序：`pipeline_one_click.py` → `starter.py` → `dataloader/common.py` → `models/` → `LS_main_new.py` → `flow_stalta_model.py` → `ds_fusion.py`。
 
 ## License
 
